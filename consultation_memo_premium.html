@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>相談受付</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="相談受付">
+<link rel="apple-touch-icon" id="ati">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --b1:#082060;--b2:#1255BB;--b3:#2575E8;--b4:#5AABF8;
+  --gold:#F5C83A;--gold2:#E6A800;
+  --bg:#EEF3FA;--white:#fff;
+  --text:#0B1C45;--soft:#6978A0;--border:#D8E3F5;
+  --red:#D83A3A;--grn:#1A9C6A;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100%;overflow-x:hidden;}
+
+/* ── HERO ─────────────────────────────── */
+.hero{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  background:linear-gradient(150deg,var(--b1) 0%,var(--b2) 50%,var(--b3) 100%);
+  padding-top:max(44px,calc(var(--st) + 12px));
+  overflow:hidden;
+}
+/* radial glows */
+.hero::before{
+  content:'';position:absolute;top:-80px;right:-60px;
+  width:260px;height:260px;
+  background:radial-gradient(circle,rgba(90,171,248,.45) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero::after{
+  content:'';position:absolute;bottom:20px;left:-50px;
+  width:200px;height:200px;
+  background:radial-gradient(circle,rgba(245,200,58,.18) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+.hero-row{
+  display:flex;align-items:center;gap:12px;
+  padding:0 16px 12px;position:relative;z-index:1;
+}
+
+/* Icon identical to screenshot style */
+.app-ic{
+  width:54px;height:54px;border-radius:14px;
+  background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.07));
+  border:1.5px solid rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;flex-shrink:0;
+  box-shadow:0 4px 18px rgba(0,0,0,.22);
+  backdrop-filter:blur(6px);
+}
+
+.hero-txt{flex:1;min-width:0;}
+.hero-org{font-size:10px;font-weight:500;color:rgba(255,255,255,.6);letter-spacing:.06em;margin-bottom:2px;}
+.hero-ttl{font-size:23px;font-weight:900;line-height:1.15;letter-spacing:.01em;}
+.hero-ttl em{color:var(--gold);font-style:normal;}
+.hero-ttl span{color:#fff;}
+.hero-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:3px;letter-spacing:.03em;}
+
+.hero-date{
+  flex-shrink:0;
+  background:rgba(255,255,255,.13);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:20px;padding:6px 12px;
+  font-size:11px;font-weight:700;color:#fff;
+  white-space:nowrap;backdrop-filter:blur(4px);
+}
+
+/* ── TABS (screenshot style: white pill for active) ── */
+.tabs{
+  display:flex;gap:6px;
+  padding:0 14px 13px;position:relative;z-index:1;
+}
+.tab{
+  flex:1;padding:8px 2px 7px;
+  border-radius:12px;text-align:center;
+  font-size:11px;font-weight:700;letter-spacing:.04em;
+  cursor:pointer;transition:all .2s;
+  color:rgba(255,255,255,.55);
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.1);
+  user-select:none;
+}
+.tab.on{
+  background:var(--white);color:var(--b2);
+  border-color:transparent;
+  box-shadow:0 3px 14px rgba(0,0,0,.2);
+}
+.ti{font-size:17px;display:block;margin-bottom:2px;}
+
+/* ── SCROLL ──────────────────────────── */
+.scr{
+  padding-top:172px;
+  padding-bottom:calc(30px + var(--sb));
+  min-height:100vh;
+}
+.panel{display:none;}
+.panel.on{display:block;animation:up .28s cubic-bezier(.22,1,.36,1) both;}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CARD ──────────────────────────── */
+.pad{padding:12px 14px 0;}
+.card{
+  background:var(--white);border-radius:20px;
+  padding:20px;margin-bottom:12px;
+  box-shadow:0 2px 18px rgba(11,28,69,.08),0 0 0 1px rgba(11,28,69,.04);
+}
+.ctitle{
+  font-size:11px;font-weight:900;color:var(--b2);
+  letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.ctitle::before{
+  content:'';width:3px;height:16px;
+  background:linear-gradient(to bottom,var(--gold),var(--gold2));
+  border-radius:2px;flex-shrink:0;
+}
+
+/* ── STATS ─────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:12px 14px 0;}
+.stat{
+  background:var(--white);border-radius:16px;padding:14px 8px 12px;text-align:center;
+  box-shadow:0 2px 12px rgba(11,28,69,.08);
+}
+.sn{
+  font-size:32px;font-weight:900;line-height:1;
+  background:linear-gradient(135deg,var(--b2),var(--b3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.sl{font-size:9px;font-weight:700;color:var(--soft);letter-spacing:.06em;margin-top:4px;}
+
+/* ── TODAY CARD (gradient) ─────────── */
+.tcard{
+  margin:12px 14px 0;border-radius:20px;overflow:hidden;
+  background:linear-gradient(145deg,var(--b1) 0%,var(--b2) 55%,var(--b3) 100%);
+  box-shadow:0 8px 30px rgba(8,32,96,.3);position:relative;
+}
+.tcard::before{
+  content:'';position:absolute;top:-50px;right:-50px;
+  width:180px;height:180px;
+  background:radial-gradient(circle,rgba(90,171,248,.4) 0%,transparent 70%);
+}
+.tinn{padding:18px 20px;position:relative;z-index:1;}
+.tlbl{
+  font-size:10px;font-weight:900;
+  color:rgba(255,255,255,.6);letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.tlbl::before{content:'';width:3px;height:12px;background:var(--gold);border-radius:2px;}
+.titem{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);
+  cursor:pointer;
+}
+.titem:first-child{padding-top:0;}.titem:last-child{border-bottom:none;padding-bottom:0;}
+.tico{font-size:24px;flex-shrink:0;}
+.tinf{flex:1;min-width:0;}
+.tname{font-size:15px;font-weight:700;color:#fff;}
+.tmeta{font-size:11px;color:rgba(255,255,255,.6);margin-top:2px;}
+.tnxt{
+  margin-top:5px;
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(245,200,58,.17);border:1px solid rgba(245,200,58,.32);
+  border-radius:20px;padding:3px 10px;
+  font-size:11px;font-weight:700;color:var(--gold);
+}
+.tempty{text-align:center;padding:20px;color:rgba(255,255,255,.45);font-size:13px;}
+.tempty s{font-size:28px;display:block;margin-bottom:8px;text-decoration:none;}
+
+/* ── FORM ──────────────────────────── */
+.fg{margin-bottom:15px;}
+.lb{display:block;font-size:11px;font-weight:700;color:var(--b1);letter-spacing:.08em;margin-bottom:7px;}
+.lb .r{color:var(--red);margin-left:3px;}
+.inp,.sel,.ta{
+  width:100%;padding:13px 15px;
+  border:1.5px solid var(--border);border-radius:13px;
+  font-family:'Noto Sans JP',sans-serif;font-size:15px;color:var(--text);
+  background:#fff;outline:none;-webkit-appearance:none;appearance:none;
+  transition:border-color .18s,box-shadow .18s;
+}
+.inp:focus,.sel:focus,.ta:focus{
+  border-color:var(--b2);box-shadow:0 0 0 3.5px rgba(18,85,187,.13);
+}
+.ta{resize:vertical;min-height:88px;}
+.sw{position:relative;}.sw::after{
+  content:'▾';position:absolute;right:15px;top:50%;transform:translateY(-50%);
+  color:var(--b2);pointer-events:none;font-size:16px;
+}
+
+/* type buttons */
+.trow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.tbtn{
+  display:flex;flex-direction:column;align-items:center;
+  padding:13px 4px;border:1.5px solid var(--border);border-radius:14px;
+  font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:700;
+  color:var(--soft);background:var(--bg);cursor:pointer;transition:all .18s;
+  -webkit-appearance:none;
+}
+.tbtn .ti2{font-size:27px;margin-bottom:4px;}
+.tbtn.on{
+  border-color:var(--b2);
+  background:linear-gradient(135deg,var(--b2),var(--b3));
+  color:#fff;box-shadow:0 4px 16px rgba(18,85,187,.28);
+}
+
+/* save button */
+.sbtn{
+  width:100%;padding:16px;
+  background:linear-gradient(135deg,var(--b1) 0%,var(--b2) 55%,var(--b3) 100%);
+  color:#fff;border:none;border-radius:15px;
+  font-family:'Noto Sans JP',sans-serif;font-size:16px;font-weight:900;
+  letter-spacing:.07em;cursor:pointer;
+  box-shadow:0 6px 24px rgba(8,32,96,.38);
+  transition:transform .15s;
+}
+.sbtn:active{transform:scale(.97);}
+
+/* ── LIST ITEMS ────────────────────── */
+.ci{padding:13px 0;border-bottom:1px solid var(--bg);cursor:pointer;transition:opacity .12s;}
+.ci:first-child{padding-top:0;}.ci:last-child{border-bottom:none;padding-bottom:0;}
+.ci:active{opacity:.65;}
+.ci-r{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+.cico{font-size:20px;flex-shrink:0;}
+.cname{font-size:15px;font-weight:700;color:var(--text);flex:1;}
+.ctime{font-size:11px;color:var(--soft);white-space:nowrap;}
+.cnxt{
+  margin-top:6px;margin-left:30px;font-size:12px;
+  background:linear-gradient(90deg,rgba(18,85,187,.07),rgba(37,117,232,.04));
+  border-left:3px solid var(--gold);border-radius:0 8px 8px 0;
+  padding:5px 10px;color:var(--text);
+}
+
+/* ── CALENDAR ──────────────────────── */
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.cmn{font-size:18px;font-weight:900;color:var(--b1);}
+.cnav{
+  background:var(--bg);border:none;border-radius:10px;padding:8px 15px;
+  font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;color:var(--b2);cursor:pointer;
+}
+.cnav:active{background:var(--border);}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cdow{text-align:center;font-size:10px;font-weight:900;color:var(--soft);padding:4px 0 8px;}
+.cday{
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:11px;font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:background .12s;
+}
+.cday.emp{opacity:0;pointer-events:none;}
+.cday.tod{background:linear-gradient(135deg,var(--b2),var(--b3));color:#fff;font-weight:900;box-shadow:0 3px 10px rgba(18,85,187,.35);}
+.cday.hse::after{content:'';position:absolute;bottom:3px;width:5px;height:5px;background:var(--gold);border-radius:50%;}
+.cday.tod.hse::after{background:rgba(255,255,255,.8);}
+.cday:not(.emp):not(.tod):hover{background:var(--bg);}
+.sun:not(.tod){color:var(--red);}.sat:not(.tod){color:var(--b3);}
+
+/* ── SEARCH ────────────────────────── */
+.srchpad{padding:12px 14px 0;}
+.srch{position:relative;margin-bottom:10px;}
+.srch input{
+  width:100%;padding:13px 15px 13px 44px;
+  border:1.5px solid var(--border);border-radius:14px;
+  font-family:'Noto Sans JP',sans-serif;font-size:15px;
+  background:#fff;outline:none;color:var(--text);transition:border-color .18s;
+}
+.srch input:focus{border-color:var(--b2);box-shadow:0 0 0 3px rgba(18,85,187,.12);}
+.srch::before{content:'🔍';position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;}
+
+/* ── SHEET ─────────────────────────── */
+.ovl{display:none;position:fixed;inset:0;background:rgba(6,18,50,.55);z-index:500;align-items:flex-end;backdrop-filter:blur(3px);}
+.ovl.on{display:flex;}
+.sheet{
+  background:#fff;border-radius:24px 24px 0 0;width:100%;
+  max-height:82vh;overflow-y:auto;
+  padding-bottom:calc(20px + var(--sb));
+  box-shadow:0 -8px 40px rgba(8,32,96,.22);
+}
+.sht{padding:10px 0 0;display:flex;justify-content:center;cursor:pointer;}
+.shh{width:36px;height:4px;background:var(--border);border-radius:2px;}
+.shb{padding:8px 22px 20px;}
+.shdr{
+  background:linear-gradient(135deg,var(--b1),var(--b2));
+  border-radius:16px;padding:16px;margin-bottom:18px;
+}
+.shname{font-size:20px;font-weight:900;color:#fff;}
+.shsub{font-size:11px;color:rgba(255,255,255,.6);margin-top:4px;}
+.dr{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg);}
+.dr:last-of-type{border-bottom:none;}
+.dlbl{font-size:10px;font-weight:900;color:var(--soft);letter-spacing:.08em;text-transform:uppercase;width:66px;flex-shrink:0;padding-top:2px;}
+.dval{font-size:14px;font-weight:500;color:var(--text);flex:1;word-break:break-all;line-height:1.6;}
+.dnxt{color:var(--b2);font-weight:700;}
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+.abtn{padding:13px;border-radius:13px;border:none;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.aed{background:var(--bg);color:var(--b2);}
+.adl{background:#fee2e2;color:var(--red);}
+
+/* ── EMPTY / TOAST ─────────────────── */
+.empty{text-align:center;padding:36px 16px;color:var(--soft);font-size:13px;}
+.ei{font-size:36px;display:block;margin-bottom:10px;}
+.toast{
+  position:fixed;bottom:calc(28px + var(--sb));
+  left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--b1);color:#fff;
+  padding:12px 24px;border-radius:50px;
+  font-size:14px;font-weight:700;z-index:999;
+  transition:transform .32s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 6px 24px rgba(8,32,96,.45);white-space:nowrap;
+}
+.toast.on{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-row">
+    <div class="app-ic">📋</div>
+    <div class="hero-txt">
+      <div class="hero-org">馬場社会保険労務士事務所</div>
+      <div class="hero-ttl"><em>相談</em><span>受付ノート</span></div>
+      <div class="hero-sub">電話・面談・次の一手を、迷わず記録</div>
+    </div>
+    <div class="hero-date" id="hdr-d">—</div>
+  </div>
+  <nav class="tabs">
+    <div class="tab on" onclick="go('home',this)"><span class="ti">🏠</span>ホーム</div>
+    <div class="tab"   onclick="go('new',this)"><span class="ti">➕</span>新規</div>
+    <div class="tab"   onclick="go('cal',this)"><span class="ti">📅</span>カレンダー</div>
+    <div class="tab"   onclick="go('list',this)"><span class="ti">📋</span>一覧</div>
+  </nav>
+</header>
+
+<div class="scr">
+
+  <!-- HOME -->
+  <div class="panel on" id="p-home">
+    <div class="stats">
+      <div class="stat"><div class="sn" id="s0">0</div><div class="sl">本日予定</div></div>
+      <div class="stat"><div class="sn" id="s1">0</div><div class="sl">今月相談</div></div>
+      <div class="stat"><div class="sn" id="s2">0</div><div class="sl">累計件数</div></div>
+    </div>
+    <div class="tcard">
+      <div class="tinn">
+        <div class="tlbl">本日のスケジュール</div>
+        <div id="h-td"></div>
+      </div>
+    </div>
+    <div class="pad">
+      <div class="card">
+        <div class="ctitle">次の行動が必要な案件</div>
+        <div id="h-nx"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW -->
+  <div class="panel" id="p-new">
+    <div class="pad">
+      <div class="card">
+        <div class="ctitle">新規相談を登録</div>
+        <div class="fg">
+          <label class="lb">相談方法<span class="r">*</span></label>
+          <div class="trow">
+            <button class="tbtn on" onclick="selT(this,'電話')" data-t="電話"><span class="ti2">📞</span>電話</button>
+            <button class="tbtn"    onclick="selT(this,'面談')" data-t="面談"><span class="ti2">🤝</span>面談</button>
+            <button class="tbtn"    onclick="selT(this,'メール')" data-t="メール"><span class="ti2">📧</span>メール</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="lb">相談者名<span class="r">*</span></label>
+          <input id="fn" type="text" class="inp" placeholder="例：山田 太郎" autocomplete="off" autocorrect="off">
+        </div>
+        <div class="fg">
+          <label class="lb">電話番号</label>
+          <input id="ft" type="tel" class="inp" placeholder="090-0000-0000" inputmode="tel">
+        </div>
+        <div class="fg">
+          <label class="lb">日時<span class="r">*</span></label>
+          <input id="fd" type="datetime-local" class="inp">
+        </div>
+        <div class="fg">
+          <label class="lb">次の行動</label>
+          <input id="fn2" type="text" class="inp" placeholder="例：初回面談の日程を調整する">
+        </div>
+        <div class="fg">
+          <label class="lb">メモ</label>
+          <textarea id="fm" class="ta" placeholder="相談内容・特記事項など…"></textarea>
+        </div>
+        <button class="sbtn" id="sbtn" onclick="saveR()">💾　登録する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="panel" id="p-cal">
+    <div class="pad">
+      <div class="card">
+        <div class="ch">
+          <button class="cnav" onclick="chM(-1)">‹ 前月</button>
+          <div class="cmn" id="clbl"></div>
+          <button class="cnav" onclick="chM(1)">次月 ›</button>
+        </div>
+        <div class="cgrid" id="cgrid"></div>
+      </div>
+      <div class="card" id="cdd" style="display:none">
+        <div class="ctitle"><span id="cdlbl">選択日</span></div>
+        <div id="cdlist"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="panel" id="p-list">
+    <div class="srchpad">
+      <div class="srch"><input type="text" id="si" placeholder="名前・メモで検索…" oninput="renderL()"></div>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <div class="card">
+        <div class="ctitle">相談一覧</div>
+        <div id="lbody"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SHEET -->
+<div class="ovl" id="ovl" onclick="cOvl(event)">
+  <div class="sheet">
+    <div class="sht" onclick="document.getElementById('ovl').classList.remove('on')">
+      <div class="shh"></div>
+    </div>
+    <div class="shb" id="shb"></div>
+  </div>
+</div>
+
+<div class="toast" id="tst"></div>
+
+<script>
+const KEY='cr_v3';
+let DB=JSON.parse(localStorage.getItem(KEY)||'[]');
+let MODE='電話',EDIT=null,calY,calM;
+const WD=['日','月','火','水','木','金','土'];
+const IC={'電話':'📞','面談':'🤝','メール':'📧'};
+function ps(){localStorage.setItem(KEY,JSON.stringify(DB));}
+
+window.addEventListener('load',()=>{
+  pwa();
+  const n=new Date();calY=n.getFullYear();calM=n.getMonth();
+  const d=['日','月','火','水','木','金','土'];
+  document.getElementById('hdr-d').textContent=`${n.getMonth()+1}/${n.getDate()}(${d[n.getDay()]})`;
+  defDT();rH();rCal();rL();
+});
+
+/* PWA */
+function pwa(){
+  const i1=mkI(192),i5=mkI(512);
+  document.getElementById('ati').href=i1;
+  try{
+    const m={name:'相談受付ノート',short_name:'相談受付',start_url:'.',display:'standalone',
+             background_color:'#082060',theme_color:'#1255BB',orientation:'portrait',
+             icons:[{src:i1,sizes:'192x192',type:'image/png'},{src:i5,sizes:'512x512',type:'image/png'}]};
+    const lk=document.createElement('link');
+    lk.rel='manifest';lk.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));
+    document.head.appendChild(lk);
+  }catch(e){}
+}
+function mkI(sz){
+  const cv=document.createElement('canvas');cv.width=cv.height=sz;
+  const c=cv.getContext('2d'),s=sz;
+  const g=c.createLinearGradient(0,0,s,s);
+  g.addColorStop(0,'#082060');g.addColorStop(.5,'#1255BB');g.addColorStop(1,'#2575E8');
+  c.fillStyle=g;rr(c,0,0,s,s,s*.22);c.fill();
+  const gl=c.createRadialGradient(s*.75,s*.25,0,s*.75,s*.25,s*.55);
+  gl.addColorStop(0,'rgba(90,171,248,.45)');gl.addColorStop(1,'transparent');
+  c.fillStyle=gl;rr(c,0,0,s,s,s*.22);c.fill();
+  c.fillStyle='rgba(0,0,0,.2)';rr(c,s*.27+s*.02,s*.2+s*.02,s*.4,s*.48,s*.04);c.fill();
+  c.fillStyle='#fff';rr(c,s*.27,s*.2,s*.4,s*.48,s*.04);c.fill();
+  ['#bfd0ee','#bfd0ee','#dce7f7','#dce7f7'].forEach((col,i)=>{
+    c.fillStyle=col;rr(c,s*.34,s*.2+s*.48*[.32,.43,.54,.64][i],s*.26,s*.028,s*.012);c.fill();
+  });
+  c.fillStyle='#F5C83A';
+  c.beginPath();c.arc(s*.72,s*.7,s*.2,0,Math.PI*2);c.fill();
+  c.strokeStyle='#fff';c.lineWidth=s*.048;c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(s*.608,s*.702);c.lineTo(s*.668,s*.762);c.lineTo(s*.79,s*.638);c.stroke();
+  return cv.toDataURL('image/png');
+}
+function rr(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);
+  c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);
+  c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();
+}
+
+/* TABS */
+function go(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');document.getElementById('p-'+id).classList.add('on');
+  if(id==='home')rH();if(id==='cal')rCal();if(id==='list')rL();
+  if(id==='new'&&!EDIT){resetF();defDT();}
+}
+
+/* FORM */
+function selT(btn,t){document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');MODE=t;}
+function defDT(){
+  if(EDIT)return;
+  const d=new Date(),m=d.getMinutes();
+  d.setMinutes(m<30?30:60,0,0);if(m>=30)d.setHours(d.getHours()+1);
+  document.getElementById('fd').value=d.toISOString().slice(0,16);
+}
+function resetF(){
+  ['fn','ft','fn2','fm'].forEach(i=>document.getElementById(i).value='');
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+  document.querySelector('.tbtn[data-t="電話"]').classList.add('on');
+  MODE='電話';EDIT=null;document.getElementById('sbtn').textContent='💾　登録する';
+}
+function saveR(){
+  const nm=document.getElementById('fn').value.trim();
+  const dt=document.getElementById('fd').value;
+  if(!nm){toast('⚠️ 相談者名を入力してください');return;}
+  if(!dt){toast('⚠️ 日時を入力してください');return;}
+  const r={id:EDIT||String(Date.now()),type:MODE,name:nm,
+            tel:document.getElementById('ft').value.trim(),
+            date:dt,nxt:document.getElementById('fn2').value.trim(),
+            memo:document.getElementById('fm').value.trim(),
+            at:EDIT?(DB.find(x=>x.id===EDIT)||{}).at:new Date().toISOString()};
+  if(EDIT){const i=DB.findIndex(x=>x.id===EDIT);i>=0?DB[i]=r:DB.unshift(r);}
+  else DB.unshift(r);
+  ps();const msg=EDIT?'✅ 更新しました':'✅ 登録しました';
+  resetF();toast(msg);document.querySelectorAll('.tab')[0].click();
+}
+
+/* HOME */
+function rH(){
+  const n=new Date(),td=n.toISOString().slice(0,10),mn=n.toISOString().slice(0,7);
+  document.getElementById('s0').textContent=DB.filter(d=>d.date.startsWith(td)).length;
+  document.getElementById('s1').textContent=DB.filter(d=>d.date.startsWith(mn)).length;
+  document.getElementById('s2').textContent=DB.length;
+  const tod=DB.filter(d=>d.date.startsWith(td)).sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('h-td').innerHTML=tod.length
+    ?tod.map(d=>`<div class="titem" onclick="showD('${d.id}')">
+        <div class="tico">${IC[d.type]||'📋'}</div>
+        <div class="tinf">
+          <div class="tname">${d.name}</div>
+          <div class="tmeta">${fT(d.date)}</div>
+          ${d.nxt?`<div class="tnxt">▶ ${d.nxt}</div>`:''}
+        </div></div>`).join('')
+    :'<div class="tempty"><s>✨</s>本日の予定はありません</div>';
+  const nx=DB.filter(d=>d.nxt).slice(0,6);
+  document.getElementById('h-nx').innerHTML=nx.length
+    ?nx.map(d=>ciH(d)).join('<div style="height:1px;background:var(--bg)"></div>')
+    :'<div class="empty"><span class="ei">👍</span>確認待ち案件はありません</div>';
+}
+
+/* CALENDAR */
+function rCal(){
+  document.getElementById('clbl').textContent=`${calY}年${calM+1}月`;
+  const first=new Date(calY,calM,1).getDay(),last=new Date(calY,calM+1,0).getDate(),now=new Date();
+  const ev=new Set();DB.forEach(d=>{const dt=new Date(d.date);if(dt.getFullYear()===calY&&dt.getMonth()===calM)ev.add(dt.getDate());});
+  const wd=['日','月','火','水','木','金','土'];
+  let h=wd.map((d,i)=>`<div class="cdow" style="${i===0?'color:var(--red)':i===6?'color:var(--b3)':''}">${d}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div class="cday emp"></div>';
+  for(let day=1;day<=last;day++){
+    const dw=(first+day-1)%7;
+    const iT=now.getFullYear()===calY&&now.getMonth()===calM&&now.getDate()===day;
+    const hE=ev.has(day);
+    const cl=['cday',iT?'tod':'',hE?'hse':'',dw===0&&!iT?'sun':'',dw===6&&!iT?'sat':''].filter(Boolean).join(' ');
+    h+=`<div class="${cl}" onclick="showDay(${day})">${day}</div>`;
+  }
+  document.getElementById('cgrid').innerHTML=h;
+}
+function chM(d){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}rCal();document.getElementById('cdd').style.display='none';}
+function showDay(day){
+  const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  const its=DB.filter(d=>d.date.startsWith(ds)).sort((a,b)=>a.date.localeCompare(b.date));
+  const dw=new Date(calY,calM,day).getDay();
+  document.getElementById('cdlbl').textContent=`${calM+1}月${day}日（${WD[dw]}）`;
+  document.getElementById('cdlist').innerHTML=its.length
+    ?its.map(d=>ciH(d)).join('<div style="height:1px;background:var(--bg)"></div>')
+    :'<div class="empty"><span class="ei">📭</span>この日の予定なし</div>';
+  const dd=document.getElementById('cdd');dd.style.display='block';
+  dd.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* LIST */
+function rL(){
+  const q=(document.getElementById('si')?.value||'').toLowerCase();
+  let it=q?DB.filter(d=>d.name.toLowerCase().includes(q)||(d.memo||'').toLowerCase().includes(q)||(d.nxt||'').toLowerCase().includes(q)):DB;
+  const el=document.getElementById('lbody');
+  if(!it.length){el.innerHTML=q?'<div class="empty"><span class="ei">🔍</span>該当件数なし</div>':'<div class="empty"><span class="ei">📂</span>登録データがありません</div>';return;}
+  el.innerHTML=it.map((d,i)=>ciH(d)+(i<it.length-1?'<div style="height:1px;background:var(--bg)"></div>':'')).join('');
+}
+
+function ciH(d){
+  return`<div class="ci" onclick="showD('${d.id}')">
+    <div class="ci-r"><span class="cico">${IC[d.type]||'📋'}</span><span class="cname">${d.name}</span><span class="ctime">${fT(d.date)}</span></div>
+    ${d.tel?`<div style="font-size:11px;color:var(--soft);margin-left:30px">📱 ${d.tel}</div>`:''}
+    ${d.nxt?`<div class="cnxt">▶ ${d.nxt}</div>`:''}
+  </div>`;
+}
+
+function fT(s){
+  if(!s)return'';const d=new Date(s);
+  return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+/* DETAIL */
+function showD(id){
+  const d=DB.find(x=>x.id===id);if(!d)return;
+  const dt=new Date(d.date);
+  const ds=`${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日（${WD[dt.getDay()]}）`
+           +` ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('shb').innerHTML=`
+    <div class="shdr"><div class="shname">${IC[d.type]||'📋'} ${d.name}</div><div class="shsub">${d.type}相談　${fT(d.date)}</div></div>
+    ${dr('相談方法',d.type)}${dr('日時',ds)}
+    ${d.tel?dr('電話',`<a href="tel:${d.tel}" style="color:var(--b2);text-decoration:none">📲 ${d.tel}</a>`):''}
+    ${d.nxt?dr('次の行動',`<span class="dnxt">▶ ${d.nxt}</span>`):''}
+    ${d.memo?dr('メモ',d.memo.replace(/\n/g,'<br>')):''}
+    <div class="arow">
+      <button class="abtn aed" onclick="startEd('${d.id}')">✏️ 編集</button>
+      <button class="abtn adl" onclick="delR('${d.id}')">🗑 削除</button>
+    </div>`;
+  document.getElementById('ovl').classList.add('on');
+}
+function dr(l,v){return`<div class="dr"><div class="dlbl">${l}</div><div class="dval">${v}</div></div>`;}
+function cOvl(e){if(e.target===document.getElementById('ovl'))document.getElementById('ovl').classList.remove('on');}
+function delR(id){
+  if(!confirm('この相談記録を削除しますか？'))return;
+  DB=DB.filter(x=>x.id!==id);ps();
+  document.getElementById('ovl').classList.remove('on');
+  toast('🗑 削除しました');rH();rCal();rL();
+}
+function startEd(id){
+  const d=DB.find(x=>x.id===id);if(!d)return;EDIT=id;
+  document.getElementById('fn').value=d.name;document.getElementById('ft').value=d.tel||'';
+  document.getElementById('fd').value=d.date;document.getElementById('fn2').value=d.nxt||'';
+  document.getElementById('fm').value=d.memo||'';
+  MODE=d.type;document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('on',b.dataset.t===d.type));
+  document.getElementById('sbtn').textContent='💾　更新する';
+  document.getElementById('ovl').classList.remove('on');
+  document.querySelectorAll('.tab')[1].click();
+}
+
+/* TOAST */
+let _t;
+function toast(msg){
+  const el=document.getElementById('tst');el.textContent=msg;el.classList.add('on');
+  clearTimeout(_t);_t=setTimeout(()=>el.classList.remove('on'),2300);
+}
+</script>
+</body>
+</html>
